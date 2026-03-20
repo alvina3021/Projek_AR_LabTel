@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Jaringan Peer to Peer</title>
+    <script src="https://aframe.io/releases/1.3.0/aframe.min.js"></script>
+    <script src="https://raw.githack.com/AR-js-org/AR.js/master/aframe/build/aframe-ar.js"></script>
+    <style>
+      * { margin: 0; padding: 0; }
+      body { font-family: Arial; background: #000; overflow: hidden; }
+      .panel { position: absolute; background: rgba(0,0,0,0.9); color: #0f0; padding: 12px; border-radius: 6px; font-size: 11px; z-index: 999; }
+      #control { top: 10px; left: 10px; max-width: 280px; }
+      #status { top: 10px; right: 10px; font-family: monospace; }
+      button { width: 100%; padding: 6px; margin: 4px 0; background: #4CAF50; color: #fff; border: none; border-radius: 3px; cursor: pointer; }
+      button:hover { background: #45a049; }
+      input { width: 100%; padding: 4px; margin: 4px 0; background: #222; color: #0f0; border: 1px solid #0f0; border-radius: 3px; box-sizing: border-box; }
+      h3 { font-size: 14px; margin-bottom: 8px; }
+      .stat { margin: 3px 0; padding: 2px 0; }
+    </style>
+  </head>
+  <body>
+    <div class="panel" id="control">
+      <h3>⚙️ Control</h3>
+      <label>Peer A:</label><input type="color" id="cA" value="#4CC3D9">
+      <button onclick="updateColor('peerABox','cA')">Update A</button>
+      <label>Peer B:</label><input type="color" id="cB" value="#FFC65D">
+      <button onclick="updateColor('peerBBox','cB')">Update B</button>
+      <button onclick="sendMsg()">📤 Send</button>
+      <button onclick="transfer()">🔄 Transfer</button>
+      <button onclick="toggleConn()">🔗 Connect</button>
+      <button onclick="reset()">↺ Reset</button>
+    </div>
+
+    <div class="panel" id="status">
+      <h3>📊 Status</h3>
+      <div class="stat">A: <span id="sA">🟢</span> | B: <span id="sB">🟢</span></div>
+      <div class="stat">Conn: <span id="sC">✓</span></div>
+      <div class="stat">Sent: <span id="sSent">0</span> MB</div>
+      <div class="stat">Latency: <span id="sLat">0</span>ms</div>
+      <div class="stat" style="margin-top: 8px; padding-top: 8px; border-top: 1px solid #0f0;">
+        <span id="sMsg">Ready</span>
+      </div>
+    </div>
+
+    <a-scene embedded arjs="sourceType: webcam; debugUIEnabled: false;" vr-mode-ui="enabled: false">
+      <a-marker preset="hiro">
+        <a-entity id="line" line="start: -1 0 -1; end: 1 0 1; color: #0f0; opacity: 0.7"></a-entity>
+        <a-sphere id="ball" radius="0.1" color="#EF2D5E" animation="property: position; from: -1 0 -1; to: 1 0 1; loop: true; dur: 1500; dir: alternate"></a-sphere>
+        <a-box id="peerABox" position="-1 0 -1" scale="0.5 0.5 0.5" color="#4CC3D9" animation="property: rotation; to: 0 360 0; loop: true; dur: 4000" class="p"></a-box>
+        <a-text value="A" position="-1 0.5 -1" align="center" scale="0.5 0.5 0.5"></a-text>
+        <a-box id="peerBBox" position="1 0 1" scale="0.5 0.5 0.5" color="#FFC65D" animation="property: rotation; to: 0 360 0; loop: true; dur: 4000" class="p"></a-box>
+        <a-text value="B" position="1 0.5 1" align="center" scale="0.5 0.5 0.5"></a-text>
+      </a-marker>
+      <a-entity camera></a-entity>
+    </a-scene>
+
+    <script>
+      const st = { conn: true, sent: 0 };
+      const log = m => document.getElementById('sMsg').textContent = m;
+      const lat = () => Math.floor(Math.random() * 50) + 10;
+
+      function updateColor(id, inp) {
+        document.getElementById(id).setAttribute('color', document.getElementById(inp).value);
+        log('✓ Updated');
+        st.sent += 0.5;
+        updateStat();
+      }
+
+      function sendMsg() {
+        if (!st.conn) { log('✗ No conn'); return; }
+        const msgs = ['ACK', 'SYNC', 'OK', 'PING', 'DATA'];
+        log('📨 ' + msgs[Math.floor(Math.random() * msgs.length)]);
+        st.sent += 1.2;
+        pulse();
+        updateStat();
+      }
+
+      function transfer() {
+        if (!st.conn) { log('✗ No conn'); return; }
+        log('🔄 Transfer');
+        st.sent += 2.5;
+        updateStat();
+      }
+
+      function toggleConn() {
+        st.conn = !st.conn;
+        document.getElementById('line').setAttribute('color', st.conn ? '#0f0' : '#f00');
+        document.getElementById('sC').textContent = st.conn ? '✓' : '✗';
+        log(st.conn ? '🟢 Online' : '🔴 Offline');
+      }
+
+      function reset() {
+        st.sent = 0;
+        st.conn = true;
+        document.getElementById('cA').value = '#4CC3D9';
+        document.getElementById('cB').value = '#FFC65D';
+        document.getElementById('peerABox').setAttribute('color', '#4CC3D9');
+        document.getElementById('peerBBox').setAttribute('color', '#FFC65D');
+        document.getElementById('line').setAttribute('color', '#0f0');
+        document.getElementById('sC').textContent = '✓';
+        log('↺ Reset');
+      }
+
+      function pulse() {
+        document.getElementById('peerABox').setAttribute('animation', 'property: scale; from: 0.5 0.5 0.5; to: 0.4 0.4 0.4; dur: 200');
+        setTimeout(() => document.getElementById('peerABox').setAttribute('animation', 'property: scale; from: 0.4 0.4 0.4; to: 0.5 0.5 0.5; dur: 200'), 200);
+        document.getElementById('peerBBox').setAttribute('animation', 'property: scale; from: 0.5 0.5 0.5; to: 0.4 0.4 0.4; dur: 200');
+        setTimeout(() => document.getElementById('peerBBox').setAttribute('animation', 'property: scale; from: 0.4 0.4 0.4; to: 0.5 0.5 0.5; dur: 200'), 200);
+      }
+
+      function updateStat() {
+        document.getElementById('sSent').textContent = st.sent.toFixed(1);
+        document.getElementById('sLat').textContent = lat();
+      }
+
+      setInterval(updateStat, 1000);
+      document.addEventListener('click', e => { if (e.target.closest('.p')) { pulse(); log('👆 Clicked'); st.sent += 0.1; updateStat(); } });
+      log('🚀 Ready');
+    </script>
+  </body>
+</html>
